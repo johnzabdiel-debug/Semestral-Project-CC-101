@@ -1,223 +1,218 @@
-# Byte-compiled / optimized / DLL files
-__pycache__/
-*.py[codz]
-*$py.class
+"""
+HIRAMIBOOK - Library Borrowing and Book Management System (GUI version)
+Built with tkinter, which comes with Python (no installation needed).
+"""
 
-# C extensions
-*.so
+import tkinter as tk                       # Python modules (import requirement)
+from tkinter import ttk, messagebox
+from datetime import date
 
-# Distribution / packaging
-.Python
-build/
-develop-eggs/
-dist/
-downloads/
-eggs/
-.eggs/
-lib/
-lib64/
-parts/
-sdist/
-var/
-wheels/
-share/python-wheels/
-*.egg-info/
-.installed.cfg
-*.egg
-MANIFEST
+# ---------------------------------------------------------------
+# DATA: list of books. Each book is a dictionary.
+# ---------------------------------------------------------------
+books = [
+    {"title": "Noli Me Tangere", "author": "Jose Rizal", "status": "Available", "borrower": "", "date": ""},
+    {"title": "El Filibusterismo", "author": "Jose Rizal", "status": "Available", "borrower": "", "date": ""},
+    {"title": "Florante at Laura", "author": "Francisco Balagtas", "status": "Available", "borrower": "", "date": ""},
+]
 
-# PyInstaller
-#   Usually these files are written by a python script from a template
-#   before PyInstaller builds the exe, so as to inject date/other infos into it.
-*.manifest
-*.spec
 
-# Installer logs
-pip-log.txt
-pip-delete-this-directory.txt
+# ---------------------------------------------------------------
+# HELPER FUNCTIONS
+# ---------------------------------------------------------------
+def find_book(title):
+    """Return the book whose title matches (case-insensitive), or None."""
+    for book in books:
+        if book["title"].lower() == title.lower():
+            return book
+    return None
 
-# Unit test / coverage reports
-htmlcov/
-.tox/
-.nox/
-.coverage
-.coverage.*
-.cache
-nosetests.xml
-coverage.xml
-*.cover
-*.py.cover
-*.lcov
-.hypothesis/
-.pytest_cache/
-cover/
 
-# Translations
-*.mo
-*.pot
+def refresh_table(book_list=None):
+    """Show books in the table. Shows all books if no list is given."""
+    if book_list is None:
+        book_list = books
 
-# Django stuff:
-*.log
-local_settings.py
-db.sqlite3
-db.sqlite3-journal
+    for row in table.get_children():
+        table.delete(row)
 
-# Flask stuff:
-instance/
-.webassets-cache
+    number = 1
+    for book in book_list:
+        table.insert("", "end", values=(number, book["title"], book["author"],
+                                        book["status"], book["borrower"], book["date"]))
+        number += 1
 
-# Scrapy stuff:
-.scrapy
+    available = 0
+    for book in books:
+        if book["status"] == "Available":
+            available += 1
+    summary.config(text=f"Total: {len(books)}   |   Available: {available}   |   Borrowed: {len(books) - available}")
 
-# Sphinx documentation
-docs/_build/
 
-# PyBuilder
-.pybuilder/
-target/
+def clear_fields():
+    title_entry.delete(0, tk.END)
+    author_entry.delete(0, tk.END)
+    borrower_entry.delete(0, tk.END)
 
-# Jupyter Notebook
-.ipynb_checkpoints
 
-# IPython
-profile_default/
-ipython_config.py
+def on_row_select(event):
+    """Fill the title field when a row in the table is clicked."""
+    selected = table.selection()
+    if selected:
+        values = table.item(selected[0], "values")
+        title_entry.delete(0, tk.END)
+        title_entry.insert(0, values[1])
 
-# pyenv
-#   For a library or package, you might want to ignore these files since the code is
-#   intended to run in multiple environments; otherwise, check them in:
-# .python-version
 
-# pipenv
-#   According to pypa/pipenv#598, it is recommended to include Pipfile.lock in version control.
-#   However, in case of collaboration, if having platform-specific dependencies or dependencies
-#   having no cross-platform support, pipenv may install dependencies that don't work, or not
-#   install all needed dependencies.
-# Pipfile.lock
+# ---------------------------------------------------------------
+# MAIN OPERATIONS (one function per button)
+# ---------------------------------------------------------------
+def add_book():
+    title = title_entry.get().strip()
+    author = author_entry.get().strip()
 
-# uv
-#   Similar to Pipfile.lock, it is generally recommended to include uv.lock in version control.
-#   This is especially recommended for binary packages to ensure reproducibility, and is more
-#   commonly ignored for libraries.
-# uv.lock
+    if title == "" or author == "":
+        messagebox.showerror("Error", "Title and author cannot be empty.")
+    elif find_book(title) is not None:
+        messagebox.showwarning("Duplicate", "Book already exists.")
+    else:
+        books.append({"title": title, "author": author,
+                      "status": "Available", "borrower": "", "date": ""})
+        messagebox.showinfo("Success", f"'{title}' was added successfully.")
+        clear_fields()
+        refresh_table()
 
-# poetry
-#   Similar to Pipfile.lock, it is generally recommended to include poetry.lock in version control.
-#   This is especially recommended for binary packages to ensure reproducibility, and is more
-#   commonly ignored for libraries.
-#   https://python-poetry.org/docs/basic-usage/#commit-your-poetrylock-file-to-version-control
-# poetry.lock
-# poetry.toml
 
-# pdm
-#   Similar to Pipfile.lock, it is generally recommended to include pdm.lock in version control.
-#   pdm recommends including project-wide configuration in pdm.toml, but excluding .pdm-python.
-#   https://pdm-project.org/en/latest/usage/project/#working-with-version-control
-# pdm.lock
-# pdm.toml
-.pdm-python
-.pdm-build/
+def view_books():
+    if len(books) == 0:
+        messagebox.showinfo("View All Books", "No books yet.")
+    refresh_table()
 
-# pixi
-#   Similar to Pipfile.lock, it is generally recommended to include pixi.lock in version control.
-# pixi.lock
-#   Pixi creates a virtual environment in the .pixi directory, just like venv module creates one
-#   in the .venv directory. It is recommended not to include this directory in version control.
-.pixi/*
-!.pixi/config.toml
 
-# PEP 582; used by e.g. github.com/David-OConnor/pyflow and github.com/pdm-project/pdm
-__pypackages__/
+def search_book():
+    keyword = title_entry.get().strip().lower()
 
-# Celery stuff
-celerybeat-schedule*
-celerybeat.pid
+    if keyword == "":
+        messagebox.showerror("Error", "Type a title or keyword in the Title box first.")
+        return
 
-# Redis
-*.rdb
-*.aof
-*.pid
+    matches = []
+    for book in books:
+        if keyword in book["title"].lower() or keyword in book["author"].lower():
+            matches.append(book)
 
-# RabbitMQ
-mnesia/
-rabbitmq/
-rabbitmq-data/
+    if len(matches) == 0:
+        messagebox.showinfo("Search", "Not found.")
+    refresh_table(matches)
 
-# ActiveMQ
-activemq-data/
 
-# SageMath parsed files
-*.sage.py
+def borrow_book():
+    title = title_entry.get().strip()
+    name = borrower_entry.get().strip()
 
-# Environments
-.env
-.envrc
-.venv
-env/
-venv/
-ENV/
-env.bak/
-venv.bak/
+    if title == "" or name == "":
+        messagebox.showerror("Error", "Enter the book title and the borrower's name.")
+        return
 
-# Conda environments
-conda-meta/
+    book = find_book(title)
+    if book is None:
+        messagebox.showerror("Error", "Book not found.")
+    elif book["status"] == "Borrowed":
+        messagebox.showwarning("Not Available", f"Book not available. Borrowed by {book['borrower']}.")
+    else:
+        book["status"] = "Borrowed"
+        book["borrower"] = name
+        book["date"] = str(date.today())
+        messagebox.showinfo("Success", f"'{book['title']}' borrowed by {name} on {book['date']}.")
+        clear_fields()
+        refresh_table()
 
-# Spyder project settings
-.spyderproject
-.spyproject
 
-# Rope project settings
-.ropeproject
+def return_book():
+    title = title_entry.get().strip()
 
-# mkdocs/Zensical documentation
-/site
+    if title == "":
+        messagebox.showerror("Error", "Enter the book title to return.")
+        return
 
-# mypy
-.mypy_cache/
-.dmypy.json
-dmypy.json
+    book = find_book(title)
+    if book is None:
+        messagebox.showerror("Error", "Book not found.")
+    elif book["status"] == "Available":
+        messagebox.showwarning("Not Borrowed", "Book was not borrowed.")
+    else:
+        messagebox.showinfo("Success", f"'{book['title']}' returned by {book['borrower']}.")
+        book["status"] = "Available"
+        book["borrower"] = ""
+        book["date"] = ""
+        clear_fields()
+        refresh_table()
 
-# Pyre type checker
-.pyre/
 
-# pytype static type analyzer
-.pytype/
+def exit_program():
+    if messagebox.askyesno("Exit", "Are you sure you want to exit HIRAMIBOOK?"):
+        window.destroy()
 
-# Cython debug symbols
-cython_debug/
 
-# PyCharm
-#   JetBrains specific template is maintained in a separate JetBrains.gitignore that can
-#   be found at https://github.com/github/gitignore/blob/main/Global/JetBrains.gitignore
-#   and can be added to the global gitignore or merged into this file.  For a more nuclear
-#   option (not recommended) you can uncomment the following to ignore the entire idea folder.
-# .idea/
+# ---------------------------------------------------------------
+# WINDOW LAYOUT
+# ---------------------------------------------------------------
+window = tk.Tk()
+window.title("HIRAMIBOOK - Library System")
+window.geometry("820x560")
+window.resizable(False, False)
 
-# Abstra
-#   Abstra is an AI-powered process automation framework.
-#   Ignore directories containing user credentials, local state, and settings.
-#   Learn more at https://abstra.io/docs
-.abstra/
+tk.Label(window, text="HIRAMIBOOK", font=("Arial", 22, "bold")).pack(pady=(12, 0))
+tk.Label(window, text="Library Borrowing and Book Management System",
+         font=("Arial", 10)).pack(pady=(0, 8))
 
-# Visual Studio Code
-#   Visual Studio Code specific template is maintained in a separate VisualStudioCode.gitignore that
-#   can be found at https://github.com/github/gitignore/blob/main/Global/VisualStudioCode.gitignore
-#   and can be added to the global gitignore or merged into this file. However, if you prefer, you
-#   could uncomment the following to ignore the entire vscode folder
-# .vscode/
-# Temporary file for partial code execution
-tempCodeRunnerFile.py
+# Input fields
+form = tk.Frame(window)
+form.pack(pady=4)
 
-# Ruff stuff:
-.ruff_cache/
+tk.Label(form, text="Title:").grid(row=0, column=0, padx=5, pady=3, sticky="e")
+title_entry = tk.Entry(form, width=28)
+title_entry.grid(row=0, column=1, padx=5)
 
-# PyPI configuration file
-.pypirc
+tk.Label(form, text="Author:").grid(row=0, column=2, padx=5, sticky="e")
+author_entry = tk.Entry(form, width=28)
+author_entry.grid(row=0, column=3, padx=5)
 
-# Marimo
-marimo/_static/
-marimo/_lsp/
-__marimo__/
+tk.Label(form, text="Borrower:").grid(row=1, column=0, padx=5, pady=3, sticky="e")
+borrower_entry = tk.Entry(form, width=28)
+borrower_entry.grid(row=1, column=1, padx=5)
 
-# Streamlit
-.streamlit/secrets.toml
+# Main menu buttons
+menu = tk.Frame(window)
+menu.pack(pady=8)
+
+menu_buttons = [
+    ("Add Book", add_book),
+    ("View All Books", view_books),
+    ("Search Book", search_book),
+    ("Borrow Book", borrow_book),
+    ("Return Book", return_book),
+    ("Exit", exit_program),
+]
+column = 0
+for label, action in menu_buttons:
+    tk.Button(menu, text=label, width=14, command=action).grid(row=0, column=column, padx=4)
+    column += 1
+
+# Book table
+columns = ("No.", "Title", "Author", "Status", "Borrower", "Date")
+table = ttk.Treeview(window, columns=columns, show="headings", height=13)
+widths = (40, 200, 160, 90, 130, 100)
+for name, width in zip(columns, widths):
+    table.heading(name, text=name)
+    table.column(name, width=width, anchor="w")
+table.pack(padx=15, pady=5)
+table.bind("<<TreeviewSelect>>", on_row_select)
+
+summary = tk.Label(window, text="", font=("Arial", 10, "bold"))
+summary.pack(pady=4)
+
+window.protocol("WM_DELETE_WINDOW", exit_program)
+
+refresh_table()
+window.mainloop()   # keeps the program running until the user chooses Exit
